@@ -108,9 +108,9 @@ async function processLinks() {
         dlLink.className = 'dl-btn';
         dlLink.href = vid.url;
         dlLink.target = '_blank';
-        dlLink.rel = 'noopener';
-        dlLink.textContent = 'Pobierz MP4';
-        dlLink.addEventListener('click', (e) => forceDownload(e, vid.url, filename));
+        dlLink.rel = 'noopener noreferrer';
+        dlLink.referrerPolicy = 'no-referrer';
+        dlLink.textContent = 'Otwórz / Pobierz MP4';
 
         itemCard.innerHTML = '';
         itemCard.appendChild(infoDiv);
@@ -124,30 +124,19 @@ async function processLinks() {
   }
 }
 
-async function forceDownload(event, url, filename) {
-  event.preventDefault();
-  try {
-    const response = await fetch(url);
-    const blob = await response.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(blobUrl);
-  } catch (e) {
-    window.open(url, '_blank');
-  }
-}
-
 async function downloadAll() {
   if (foundVideos.length === 0) {
     await processLinks();
   }
   for (const v of foundVideos) {
-    await forceDownload(new Event('click'), v.url, v.filename);
+    const a = document.createElement('a');
+    a.href = v.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.referrerPolicy = 'no-referrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     await new Promise(r => setTimeout(r, 600));
   }
 }
