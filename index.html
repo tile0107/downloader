@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X / Twitter Video Downloader</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Pobieracz wideo z X (Twitter)</h1>
+    <p>Wklej jeden lub kilka linków do postów (każdy w nowej linii).</p>
+
+    <textarea id="urls" placeholder="https://x.com/uzytkownik/status/123456789&#10;https://twitter.com/uzytkownik/status/987654321"></textarea>
+
+    <div class="actions">
+      <button id="btn-fetch" type="button">Pobierz listę wideo</button>
+      <button id="btn-download-all" class="secondary" type="button">Pobierz wszystkie automatycznie</button>
+      <button id="btn-clear" class="secondary" type="button">Wyczyść</button>
+    </div>
+
+    <div id="results"></div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
