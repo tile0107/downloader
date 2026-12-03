@@ -21,7 +21,6 @@ function extractTweetPath(url) {
 }
 
 async function fetchTweetMedia(path) {
-  // Próba 1: FixTweet API
   try {
     const res = await fetch(`https://api.fxtwitter.com/${path}`);
     if (res.ok) {
@@ -41,7 +40,6 @@ async function fetchTweetMedia(path) {
     }
   } catch (e) {}
 
-  // Próba 2 (fallback): VxTwitter API
   const resVx = await fetch(`https://api.vxtwitter.com/${path}`);
   if (!resVx.ok) throw new Error('API error');
   const dataVx = await resVx.json();
@@ -91,7 +89,6 @@ async function processLinks() {
 
       result.videos.forEach((vid, idx) => {
         const filename = `${result.author}_${result.id}_${idx + 1}.mp4`;
-        foundVideos.push({ url: vid.url, filename });
 
         const itemCard = idx === 0 ? card : document.createElement('div');
         itemCard.className = 'card';
@@ -104,17 +101,33 @@ async function processLinks() {
         `;
         infoDiv.querySelector('.text').textContent = result.text;
 
-        const dlLink = document.createElement('a');
-        dlLink.className = 'dl-btn';
-        dlLink.href = vid.url;
-        dlLink.target = '_blank';
-        dlLink.rel = 'noopener noreferrer';
-        dlLink.referrerPolicy = 'no-referrer';
-        dlLink.textContent = 'Otwórz / Pobierz MP4';
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'btn-group';
+
+        // Guzik 1: Odtwórz w nowej karcie
+        const playLink = document.createElement('a');
+        playLink.className = 'play-btn';
+        playLink.href = vid.url;
+        playLink.target = '_blank';
+        playLink.rel = 'noopener noreferrer';
+        playLink.referrerPolicy = 'no-referrer';
+        playLink.textContent = 'Odtwórz';
+
+        // Guzik 2: Bezpośrednie pobranie pliku na dysk
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'dl-direct-btn';
+        dlBtn.textContent = 'Pobierz MP4';
+        dlBtn.addEventListener('click', () => directDownload(vid.url, filename, dlBtn));
+
+        btnGroup.appendChild(playLink);
+        btnGroup.appendChild(dlBtn);
 
         itemCard.innerHTML = '';
         itemCard.appendChild(infoDiv);
-        itemCard.appendChild(dlLink);
+        itemCard.appendChild(btnGroup);
+
+        foundVideos.push({ url: vid.url, filename, btn: dlBtn });
 
         if (idx > 0) resultsDiv.appendChild(itemCard);
       });
@@ -124,19 +137,45 @@ async function processLinks() {
   }
 }
 
+async function directDownload(url, filename, btnElement) {
+  const originalText = btnElement ? btnElement.textContent : 'Pobierz MP4';
+  if (btnElement) {
+    btnElement.disabled = true;
+    btnElement.textContent = 'Pobieranie...';
+  }
+
+  try {
+    const response = await fetch(url, { referrerPolicy: 'no-referrer' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const blob = await response.blob();
+    const blobUrl = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  } catch (err) {
+    // Fallback, gdyby CORS zablokował pobieranie w tle dla konkretnego CDN-a
+    window.open(url, '_blank', 'noopener,noreferrer');
+  } finally {
+    if (btnElement) {
+      btnElement.disabled = false;
+      btnElement.textContent = originalText;
+    }
+  }
+}
+
 async function downloadAll() {
   if (foundVideos.length === 0) {
     await processLinks();
   }
-  for (const v of foundVideos) {
-    const a = document.createElement('a');
-    a.href = v.url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.referrerPolicy = 'no-referrer';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    await new Promise(r => setTimeout(r, 600));
+  for (const item of foundVideos) {
+    await directDownload(item.url, item.filename, item.btn);
+    await new Promise(r => setTimeout(r, 500));
   }
 }
